@@ -1,0 +1,4 @@
+nu,method,dt,passes,median error,median runtime (ms)
+0.005,MUSCL + semi-implicit,,0,inf,inf
+0.02,MUSCL + semi-implicit,0.04,4,0.025423000072029633,1.5030629999728262
+0.12,MUSCL + semi-implicit,0.02,4,0.033924640558010685,2.738399500003652

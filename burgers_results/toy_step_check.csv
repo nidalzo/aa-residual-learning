@@ -1,0 +1,5 @@
+method,first cell after one step,sum of four cells
+Explicit,0.8360000000000001,0.0
+Semi-implicit,0.8458646616541353,0.0
+Implicit,0.859106529209622,0.0
+exact semidiscrete,0.8487420218802068,0.0

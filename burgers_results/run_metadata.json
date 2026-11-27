@@ -1,0 +1,93 @@
+{
+  "config": {
+    "length": 1.0,
+    "num_cells": 32,
+    "reference_cells": 512,
+    "final_time": 0.32,
+    "reference_dt": 0.0003125,
+    "sample_dt": 0.00125,
+    "output_dt": 0.04,
+    "viscosities": [
+      0.005,
+      0.02,
+      0.12
+    ],
+    "rusanov_speed": 1.25,
+    "substeps": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64
+    ],
+    "targets": [
+      0.05,
+      0.1,
+      0.2
+    ],
+    "primary_target": 0.1,
+    "profile_seeds": {
+      "train": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "validation": [
+        100,
+        101,
+        102,
+        103
+      ],
+      "test": [
+        200,
+        201,
+        202,
+        203
+      ]
+    },
+    "seed": 314,
+    "window": 0.02,
+    "training_steps": {
+      "Explicit": [
+        0.00125,
+        0.0025
+      ],
+      "Semi-implicit": [
+        0.005,
+        0.01,
+        0.02
+      ],
+      "Implicit": [
+        0.005,
+        0.01,
+        0.02
+      ]
+    },
+    "pretrain_epochs": 200,
+    "pretrain_batch_size": 2048,
+    "adaptation_updates": 100,
+    "adaptation_check_interval": 20,
+    "adaptation_batch_size": 4,
+    "anchor_weight": 0.0001,
+    "timing_repeats": 5
+  },
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "pytorch": "2.15.0+cu132",
+  "reference_restriction_error": 1.9984014443252818e-15,
+  "jacobian_relative_error": 9.137544687083187e-11,
+  "pretrain_best_epoch": 199,
+  "pretrain_best_validation_mse": 0.0006517126204964427
+}

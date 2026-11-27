@@ -1,0 +1,37 @@
+nu,solver,learning,dt,status,error
+0.005,Explicit,none,0.04,complete,0.21976209587811585
+0.005,Explicit,none,0.01,complete,0.1728196664878208
+0.005,Explicit,native,0.04,complete,0.11412843125784478
+0.005,Explicit,native,0.01,complete,0.013812040546724882
+0.005,Semi-implicit,none,0.04,complete,0.1713622190743577
+0.005,Semi-implicit,none,0.01,complete,0.17174954562349876
+0.005,Semi-implicit,native,0.04,complete,0.053667353804433264
+0.005,Semi-implicit,native,0.01,complete,0.011363938289831578
+0.005,Implicit,none,0.04,complete,0.17651764806789136
+0.005,Implicit,none,0.01,complete,0.17324228521035373
+0.005,Implicit,native,0.04,complete,0.033109431765645014
+0.005,Implicit,native,0.01,complete,0.010877909534746984
+0.02,Explicit,none,0.04,numerical breakdown,inf
+0.02,Explicit,none,0.01,complete,0.1447234052876296
+0.02,Explicit,native,0.04,complete,1.066717351311335
+0.02,Explicit,native,0.01,complete,0.010749132408016733
+0.02,Semi-implicit,none,0.04,complete,0.13285628581238995
+0.02,Semi-implicit,none,0.01,complete,0.14068151675295987
+0.02,Semi-implicit,native,0.04,complete,0.021266211347775683
+0.02,Semi-implicit,native,0.01,complete,0.012933268287986252
+0.02,Implicit,none,0.04,complete,0.14345102328562026
+0.02,Implicit,none,0.01,complete,0.14267940301784932
+0.02,Implicit,native,0.04,complete,0.026309685219528516
+0.02,Implicit,native,0.01,complete,0.006768105218215786
+0.12,Explicit,none,0.04,numerical breakdown,inf
+0.12,Explicit,none,0.01,numerical breakdown,inf
+0.12,Explicit,native,0.04,numerical breakdown,inf
+0.12,Explicit,native,0.01,numerical breakdown,inf
+0.12,Semi-implicit,none,0.04,complete,0.04329133325856616
+0.12,Semi-implicit,none,0.01,complete,0.07818203599886875
+0.12,Semi-implicit,native,0.04,complete,0.06818687866703108
+0.12,Semi-implicit,native,0.01,complete,0.01207983378213707
+0.12,Implicit,none,0.04,complete,0.0610181065585219
+0.12,Implicit,none,0.01,complete,0.07815343692262307
+0.12,Implicit,native,0.04,complete,0.06871424513226959
+0.12,Implicit,native,0.01,complete,0.014288246145279277
