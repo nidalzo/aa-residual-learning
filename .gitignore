@@ -1,3 +1,7 @@
-learningenv/
 __pycache__/
+*.py[cod]
+.venv/
+learningenv/
 .env
+results/*/reference_cache/
+*.tmp

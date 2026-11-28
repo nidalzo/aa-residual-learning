@@ -1,37 +1,34 @@
-"""Load a saved collection of trained models for further simulations."""
-from pathlib import Path
+"""Restore a shared model for inference, independently of experiment execution."""
 
+from dataclasses import dataclass
 import torch
-
 from .config import ExperimentConfig
+from .spatial import SpatialOperator, FluxNetwork
 from .solvers import BurgersSolver
-from .spatial import FluxNetwork, SpatialOperator
 
 
+@dataclass
 class ModelBundle:
-    def __init__(self, config, spatial, shared, native):
-        self.config, self.spatial = config, spatial
-        self.shared, self.native = shared, native
+    config: ExperimentConfig
+    spatial: SpatialOperator
+    shared: FluxNetwork
 
     @classmethod
     def load(cls, path):
-        """Restore model weights and the training-only normalization statistics."""
-        checkpoint = torch.load(Path(path), map_location='cpu', weights_only=True)
-        config = ExperimentConfig(**checkpoint['config'])
-        config.validate()
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        if "model" not in state:
+            raise ValueError(
+                "This is a historical checkpoint. Load it with legacy/original_project instead."
+            )
+        config = ExperimentConfig(**state["config"]).validate()
         spatial = SpatialOperator(config)
-        spatial.set_normalization(checkpoint['x_mean'], checkpoint['x_scale'],
-                                  checkpoint['y_mean'], checkpoint['y_scale'])
-        shared = FluxNetwork()
-        shared.load_state_dict(checkpoint['shared'])
-        shared.eval()
-        native = {}
-        for name, weights in checkpoint['native'].items():
-            model = FluxNetwork()
-            model.load_state_dict(weights)
-            model.eval()
-            native[name] = model
-        return cls(config, spatial, shared, native)
+        spatial.set_normalization(**state["normalization"])
+        model = FluxNetwork()
+        model.load_state_dict(state["model"])
+        model.eval()
+        for parameter in model.parameters():
+            parameter.requires_grad_(False)
+        return cls(config, spatial, model)
 
     def solver(self, name):
         return BurgersSolver(name, self.spatial)

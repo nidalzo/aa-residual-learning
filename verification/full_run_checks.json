@@ -1,0 +1,19 @@
+{
+  "complete": true,
+  "source_sha256": "732196bd5e599e0aa2d07233700be2fbda433740f4ac2540f3c049cbf4821380",
+  "validation_rows": 7056,
+  "noisy_validation_rollouts": 6527,
+  "schedules": 63,
+  "schedules_changed_by_noise_check": 6,
+  "max_selected_validation_noise_gain": 0.8274263085000242,
+  "max_test_perturbation_gain": 1.7979776132669862,
+  "test_rows": 4032,
+  "timing_rows": 17280,
+  "fitted_networks": 5,
+  "independent_test_profiles": 64,
+  "historical_hashes_verified": 43,
+  "payback_rows": 90,
+  "finite_payback_rows": 0,
+  "no_payback_rows": 15,
+  "accuracy_unavailable_rows": 75
+}

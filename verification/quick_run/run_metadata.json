@@ -1,0 +1,68 @@
+{
+  "config": {
+    "length": 1.0,
+    "num_cells": 8,
+    "baseline_meshes": [
+      8
+    ],
+    "reference_cells": 128,
+    "final_time": 0.32,
+    "long_time": 0.96,
+    "reference_dt": 0.0003125,
+    "sample_dt": 0.00125,
+    "output_dt": 0.04,
+    "viscosities": [
+      0.12
+    ],
+    "substeps": [
+      1,
+      2,
+      4
+    ],
+    "error_target": 0.3,
+    "noise_level": 0.001,
+    "noise_gain_limit": 10.0,
+    "noise_seed": 50000,
+    "profile_seeds": {
+      "train": [
+        0,
+        1
+      ],
+      "validation": [
+        100,
+        101
+      ],
+      "test": [
+        2000,
+        2001,
+        2002,
+        2003
+      ]
+    },
+    "training_seeds": [
+      314,
+      315
+    ],
+    "pretrain_epochs": 3,
+    "pretrain_batch_size": 2048,
+    "fixed_speed": 1.25,
+    "timing_repeats": 2,
+    "timing_seed": 901,
+    "diagnostic_profiles": 1,
+    "stability_profiles": 1,
+    "perturbation_sizes": [
+      1e-06
+    ],
+    "quick_run": true
+  },
+  "source_sha256": "732196bd5e599e0aa2d07233700be2fbda433740f4ac2540f3c049cbf4821380",
+  "python": "3.13.18",
+  "pytorch": "2.15.0+cu132",
+  "numpy": "2.5.3",
+  "pandas": "2.3.3",
+  "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "device": "cpu",
+  "threads": 1,
+  "precision": "float64"
+}

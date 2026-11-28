@@ -1,1 +1,3 @@
-"""Object-oriented version of the learned-flux Burgers experiment."""
+"""Final shared-flux Burgers experiments. Historical code lives in legacy/."""
+
+__version__ = "3.1.0"
