@@ -122,7 +122,9 @@ def fit(formulation, operator, train, validation, config, seed):
     start = time.perf_counter()
     x, t, w = training_arrays(formulation, *train, config.h)
     xv, tv, wv = training_arrays(formulation, *validation, config.h)
-    operator.set_normalization(x.mean(0), x.std(0).clamp_min(1e-8), t.mean(), t.std().clamp_min(1e-8))
+    operator.set_normalization(
+        x.mean(0), x.std(0).clamp_min(1e-8), t.mean(), t.std().clamp_min(1e-8)
+    )
     x, xv = (x - operator.x_mean) / operator.x_scale, (xv - operator.x_mean) / operator.x_scale
     t, tv = (t - operator.y_mean) / operator.y_scale, (tv - operator.y_mean) / operator.y_scale
     w, wv = w / w.mean(), wv / wv.mean()  # weights of mean one: same loss scale for every arm
@@ -141,7 +143,11 @@ def fit(formulation, operator, train, validation, config, seed):
         with torch.no_grad():
             validation_loss = (wv * (model(xv).squeeze(-1) - tv).square()).mean().item()
         if validation_loss < best_loss:
-            best_loss, best_epoch, best_state = validation_loss, epoch, copy.deepcopy(model.state_dict())
+            best_loss, best_epoch, best_state = (
+                validation_loss,
+                epoch,
+                copy.deepcopy(model.state_dict()),
+            )
     model.load_state_dict(best_state)
     model.eval()
     for parameter in model.parameters():

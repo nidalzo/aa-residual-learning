@@ -1,6 +1,14 @@
 {
-  "pages": 17,
-  "text_checks": "passed",
-  "visual_review": "Pages 1, 2 (contents), 11, 12, 13, 14, 15 and 16 inspected after the final build; equations, tables, contents page numbers and references verified",
-  "pdf_sha256": "ed1001c945914829024e7fbd899ee007cbcbb1c6d8e4fc3e6d2d27e1035509e0"
+  "decision_history.pdf": {
+    "pages": 18,
+    "text_checks": "passed",
+    "visual_review": "Pages 1 (title), 2 (contents), 14 (Sections 19-20) and 15 (source record) inspected after the rebuild; equations, contents page numbers and changed references verified",
+    "pdf_sha256": "8a9c2ab4eb04ae5e61ea869bd92af7be0808ad650ac3db3249d0f3a421895cb2"
+  },
+  "held_out_viscosity_experiment.pdf": {
+    "pages": 16,
+    "text_checks": "passed",
+    "visual_review": "All 16 pages inspected; equations, tables, figures, contents page numbers and appendices verified",
+    "pdf_sha256": "44b2b8057d4e7ba972df36cc2cff5e665bcbda99d0b44c03d7548f45ae294a90"
+  }
 }

@@ -1,0 +1,29 @@
+Held-out-viscosity experiment: rerun in a fresh copy of the repository (2 December 2026)
+
+The cleaned repository was copied without results/computation_study/reference_cache,
+as after a git clone, and without the experiment's results/ and plots/. Then:
+
+experiments/dimensionless_network/run_experiment.py exit 0 333 s
+experiments/dimensionless_network/plots.py exit 0 2 s
+tools/held_out_statistics.py exit 0 11 s
+reference cache regenerated: 576 files
+
+Comparison with the stored outputs:
+flux_errors.csv identical: True
+flux_errors_by_reynolds.csv identical: True
+rollout_errors.csv identical: True
+reynolds_coverage.csv identical: True
+summary.csv identical: True
+training.csv identical apart from seconds: True
+summary.md identical: True
+15 model weights identical: True
+example_profile.npz identical: True
+example_profile.png pixels identical: True
+flux_error_by_viscosity.png pixels identical: True
+reynolds_coverage_and_error.png pixels identical: True
+rollout_error_by_viscosity.png pixels identical: True
+significance_tests.csv max abs difference: 0.0
+variance_components.csv max abs difference: 0.0
+per_profile_flux_errors.csv max abs difference: 0.0
+
+Python 3.13.18, PyTorch 2.15.0, NumPy 2.5.3, pandas 2.3.3, SciPy 1.18.1, one thread, float64.

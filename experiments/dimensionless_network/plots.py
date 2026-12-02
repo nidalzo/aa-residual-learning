@@ -28,7 +28,11 @@ PLOTS = HERE / "plots"
 HELD_OUT_NU = 0.02
 TEST_NUS = (0.005, 0.02, 0.12)
 NU = r"$\nu$"  # math-text nu: unmistakable in every font
-PANEL_TITLE = {0.005: f"{NU} = 0.005 (trained)", 0.02: f"{NU} = 0.02 (held out)", 0.12: f"{NU} = 0.12 (trained)"}
+PANEL_TITLE = {
+    0.005: f"{NU} = 0.005 (trained)",
+    0.02: f"{NU} = 0.02 (held out)",
+    0.12: f"{NU} = 0.12 (trained)",
+}
 ERROR_TARGET = 0.10  # the main study's accuracy target for a rollout
 
 # One colour and one label per arm, used in every figure (Okabe-Ito colours,
@@ -37,8 +41,14 @@ ARMS = {
     "unlearned": ("#8C8C8C", "unlearned\n(Godunov + diffusion)"),
     "all_viscosities": ("#000000", f"trained on all 3 {NU}\n(saw {NU} = 0.02)"),
     "dimensional_heldout": ("#D55E00", f"dimensional,\n{NU} = 0.02 held out"),
-    "dimensionless_physical_heldout": ("#0072B2", f"dimensionless, flux loss,\n{NU} = 0.02 held out"),
-    "dimensionless_balanced_heldout": ("#009E73", f"dimensionless, relative loss,\n{NU} = 0.02 held out"),
+    "dimensionless_physical_heldout": (
+        "#0072B2",
+        f"dimensionless, flux loss,\n{NU} = 0.02 held out",
+    ),
+    "dimensionless_balanced_heldout": (
+        "#009E73",
+        f"dimensionless, relative loss,\n{NU} = 0.02 held out",
+    ),
 }
 HELD_OUT_SHADE = "#F2F2F2"  # background of the held-out-viscosity panels
 
@@ -101,7 +111,9 @@ def flux_error_figure():
             if len(values) == 0:
                 continue
             jitter = np.linspace(-0.12, 0.12, len(values)) if len(values) > 1 else [0.0]
-            ax.scatter(values, row + np.asarray(jitter), s=12, color=color, alpha=0.75, linewidths=0)
+            ax.scatter(
+                values, row + np.asarray(jitter), s=12, color=color, alpha=0.75, linewidths=0
+            )
             ax.plot([np.median(values)] * 2, [row - 0.28, row + 0.28], color=color, lw=1.6)
         shade_held_out(ax, nu)
         ax.set_title(PANEL_TITLE[nu])
@@ -174,16 +186,27 @@ def reynolds_figure():
     """(a) Local Reynolds numbers of training and held-out faces; (b) error by Reynolds bin."""
     coverage = pd.read_csv(RESULTS / "reynolds_coverage.csv")
     bins = pd.read_csv(RESULTS / "flux_errors_by_reynolds.csv")
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.2, 2.9), gridspec_kw={"width_ratios": [1, 1.15]})
+    fig, (ax_a, ax_b) = plt.subplots(
+        1, 2, figsize=(7.2, 2.9), gridspec_kw={"width_ratios": [1, 1.15]}
+    )
 
     # (a) Fraction of faces per log-spaced bin of U h / nu.
-    edges = 10.0 ** np.append(coverage.log10_reynolds_low.to_numpy(), coverage.log10_reynolds_high.iloc[-1])
+    edges = 10.0 ** np.append(
+        coverage.log10_reynolds_low.to_numpy(), coverage.log10_reynolds_high.iloc[-1]
+    )
     styles = {
         "train_nu_0.005": dict(color="#333333", ls="-", label=f"training, {NU} = 0.005"),
         "train_nu_0.12": dict(color="#333333", ls=(0, (3, 2)), label=f"training, {NU} = 0.12"),
     }
     held = coverage["test_nu_0.02_held_out"].to_numpy()
-    ax_a.stairs(held / held.sum(), edges, fill=True, color="#CC79A7", alpha=0.45, label=f"test, {NU} = 0.02 (held out)")
+    ax_a.stairs(
+        held / held.sum(),
+        edges,
+        fill=True,
+        color="#CC79A7",
+        alpha=0.45,
+        label=f"test, {NU} = 0.02 (held out)",
+    )
     for name, style in styles.items():
         counts = coverage[name].to_numpy()
         ax_a.stairs(counts / counts.sum(), edges, lw=1.2, **style)
@@ -197,7 +220,8 @@ def reynolds_figure():
     # (b) Flux error at the held-out viscosity, per Reynolds bin: median over seeds, min-max bar.
     first = bins[bins.arm == "unlearned"].reset_index(drop=True)
     labels = [
-        f"≥ {lo:g}" if np.isinf(hi) else f"{lo:g}–{hi:g}" for lo, hi in zip(first.reynolds_low, first.reynolds_high)
+        f"≥ {lo:g}" if np.isinf(hi) else f"{lo:g}–{hi:g}"
+        for lo, hi in zip(first.reynolds_low, first.reynolds_high)
     ]
     labels = [f"{label}\n{n / first.faces.sum():.0%}" for label, n in zip(labels, first.faces)]
     x = np.arange(len(labels))
@@ -215,7 +239,9 @@ def reynolds_figure():
     ax_b.set_ylabel("relative face-flux error\n(dot: median of 5 seeds; bar: range)")
     log_axis(ax_b, [0.03, 0.1, 0.3, 1, 3, 10, 30, 100], axis="y")
     ax_b.set_title(f"b   Flux error at the held-out {NU} = 0.02, by Reynolds number")
-    fig.legend(*ax_b.get_legend_handles_labels(), loc="upper center", ncol=3, bbox_to_anchor=(0.5, 0.0))
+    fig.legend(
+        *ax_b.get_legend_handles_labels(), loc="upper center", ncol=3, bbox_to_anchor=(0.5, 0.0)
+    )
     fig.tight_layout(w_pad=2.0)
     return fig
 
@@ -231,20 +257,41 @@ def example_figure():
     lo = float(np.clip(x[front] - 0.16, 0.0, 1.0 - 0.35))
     hi = lo + 0.35
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8), gridspec_kw={"width_ratios": [1.6, 1]})
-    axes[0].plot(x, ex["initial"], color="#BBBBBB", lw=1.0, ls=(0, (1, 1.5)), label="initial state (t = 0)")
+    axes[0].plot(
+        x, ex["initial"], color="#BBBBBB", lw=1.0, ls=(0, (1, 1.5)), label="initial state (t = 0)"
+    )
     for ax in axes:
         ax.plot(
-            x, reference, "o", ms=6.5, mfc="none", mec="#000000", mew=0.9, label="exact cell averages (t = 0.32)"
+            x,
+            reference,
+            "o",
+            ms=6.5,
+            mfc="none",
+            mec="#000000",
+            mew=0.9,
+            label="exact cell averages (t = 0.32)",
         )
         for arm, (color, label) in ARMS.items():
             if arm not in ex.files:
                 continue
-            seed_rows = rollout[(rollout.arm == arm) & (rollout.nu == HELD_OUT_NU) & (rollout.profile == profile)]
-            seed_rows = seed_rows[seed_rows.seed.isna()] if arm == "unlearned" else seed_rows[seed_rows.seed == 314]
+            seed_rows = rollout[
+                (rollout.arm == arm) & (rollout.nu == HELD_OUT_NU) & (rollout.profile == profile)
+            ]
+            seed_rows = (
+                seed_rows[seed_rows.seed.isna()]
+                if arm == "unlearned"
+                else seed_rows[seed_rows.seed == 314]
+            )
             error = seed_rows.rollout_error.iloc[0]
             text = "broke down" if not np.isfinite(error) else f"error {100 * error:.1f} %"
             ax.plot(
-                x, ex[arm], "-o", ms=2.5, lw=1.0, color=color, label=f"{label.replace(chr(10), ' ')}  ({text})"
+                x,
+                ex[arm],
+                "-o",
+                ms=2.5,
+                lw=1.0,
+                color=color,
+                label=f"{label.replace(chr(10), ' ')}  ({text})",
             )
         ax.set_xlabel("x")
     axes[0].set_ylabel("u")
@@ -257,7 +304,9 @@ def example_figure():
     pad = 0.08 * (values.max() - values.min())
     axes[1].set_ylim(values.min() - pad, values.max() + pad)
     axes[1].set_title("Zoom on the steepest front (shaded at left)")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=2, bbox_to_anchor=(0.5, 0.02))
+    fig.legend(
+        *axes[0].get_legend_handles_labels(), loc="upper center", ncol=2, bbox_to_anchor=(0.5, 0.02)
+    )
     fig.suptitle(
         "Networks of training seed 314; the error in brackets is this profile's rollout error to t = 0.32",
         x=0.0,

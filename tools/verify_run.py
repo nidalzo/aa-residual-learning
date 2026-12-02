@@ -110,11 +110,6 @@ initial = pert[(pert.time == 0) & pert.gain.notna()]
 assert np.allclose(initial.gain, 1)
 audit = pd.read_csv(RUN / "reference_audit.csv")
 assert audit.state_relative_error.max() < 1e-6 and audit.flux_relative_error.max() < 1e-5
-manifest = json.loads((ROOT / "legacy/SHA256.json").read_text())
-assert all(
-    hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == value
-    for path, value in manifest.items()
-)
 report = {
     "complete": True,
     "source_sha256": metadata["source_sha256"],
@@ -128,7 +123,6 @@ report = {
     "timing_rows": len(timing),
     "fitted_networks": len(training),
     "independent_test_profiles": len(config["profile_seeds"]["test"]),
-    "historical_hashes_verified": len(manifest),
     "payback_rows": len(costs),
     "finite_payback_rows": int((costs.status == "finite payback").sum()),
     "no_payback_rows": int((costs.status == "no payback: learned rollout is not faster").sum()),

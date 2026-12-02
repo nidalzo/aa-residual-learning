@@ -1,7 +1,0 @@
-nu,comparison,saving per trajectory (s),conservative break-even trajectories,interpretation
-0.005,learned semi-implicit vs Explicit / native,0.001300295000191909,8833.0,can amortize training
-0.005,learned semi-implicit vs Semi-implicit / none,,,no measured amortization
-0.02,learned semi-implicit vs Explicit / native,0.003048133499987671,3768.0,can amortize training
-0.02,learned semi-implicit vs Semi-implicit / none,,,no measured amortization
-0.12,learned semi-implicit vs Explicit / native,0.03339357949994337,344.0,can amortize training
-0.12,learned semi-implicit vs Semi-implicit / none,-0.002638007500081585,,no measured amortization

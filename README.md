@@ -1,5 +1,10 @@
 # Conservative flux learning for Burgers' equation
 
+The repository holds one complete computational study (`burgers/`, `main.py`,
+`results/computation_study/`) and one follow-up experiment on an unseen
+viscosity (`experiments/dimensionless_network/`). Both are documented in
+`reports/`.
+
 ## Computational study
 
 This project compares explicit Euler, semi-implicit Euler and backward Euler
@@ -99,6 +104,10 @@ python main.py --quick --output results/quick_check
 | `perturbations.csv` | Measured difference growth from small initial changes |
 | `long_horizon.csv`, `long_horizon_series.csv` | Extended-rollout errors and energy |
 | `models/`, `trajectories/`, `figures/` | Trained models, actual selected trajectories and plots |
+| `run_metadata.json`, `progress.json`, `STATUS.txt`, `full_run.log` | Configuration, source hash and environment; completed stages; run status; console log of the complete run |
+
+The reference data are cached in `reference_cache/`, which Git does not track;
+any run regenerates missing cases from the recorded seeds (about 0.12 s per case).
 
 `complete` means that a rollout reached the horizon and passed basic numerical
 checks. Accuracy is assessed separately. A missing validation schedule is not
@@ -119,30 +128,88 @@ effect. The latter measures the combined change from the original scheme.
 Both use the same payback formula. Each row describes repeatedly using one
 fitted network; preparation costs are not added across alternative rows.
 
-## Documentation and preserved work
+## Held-out-viscosity experiment
 
-`reports/decision_history.pdf` records the complete development of the problem,
-data, fluxes, training, experiments and final scope. Its editable source is
-`docs/decision_history.md`. `docs/computational_method.md` defines the current
-metrics and cost calculation.
+`experiments/dimensionless_network/` asks whether the learned flux works at a
+viscosity it never saw when it is written in dimensionless variables. On the
+fixed grid the scaling (u, ν, t) → (a u, a ν, t/a) maps solutions to solutions,
+and the dimensionless network respects it exactly: it sees the stencil divided
+by its largest magnitude U and the local cell Reynolds number U h/ν, and its
+output is multiplied by U². Networks are trained on ν = 0.005 and 0.12 only,
+with the main study's data, network, optimizer, budget and seeds, and tested on
+the 64 final profiles at all three viscosities.
 
-The original project and supplied results are retained unchanged in `legacy/`.
-The previously prepared complete project is also retained in
-`archive/previous_project.zip`. The executed study that used the accuracy-only
-step rule is retained in `archive/superseded_accuracy_only_study.zip`; its
-schedules include the unstable step removed by the noise check. The GitHub
-repository as it stood before this update (commit `c95d2c9`) is retained as a
-byte-exact download in `archive/original_github_repository.zip`; it also holds
-the original documentation PDF, the trained networks and full-resolution
-figures. The active source has been shortened to the direct study described
-above. Historical outputs are not relabeled as results of the current study.
+| At ν = 0.02 (held out) | Median rollout error | Face-flux error |
+|---|---|---|
+| Unlearned Godunov scheme | 5.01% | 1 |
+| Main-study formulation, trained without 0.02 | 2.72% | 1.20 |
+| Dimensionless network, trained without 0.02 | 0.41% | 0.094 |
+| Main-study network, trained with 0.02 | 0.13% | 0.027 |
 
-The executed complete study is retained in `results/computation_study/`. A
-separate `results/reproduction/` directory keeps an independent run from
-overwriting those measurements. The PDF can be rebuilt from the editable
-history and executed tables with:
+The result rests on one held-out viscosity and one draw of training profiles.
+`reports/held_out_viscosity_experiment.pdf` gives the exact setup, all results,
+the statistical assessment and a design for stronger evidence.
+
+```bash
+python experiments/dimensionless_network/run_experiment.py   # about 5 minutes
+python experiments/dimensionless_network/plots.py
+python tools/held_out_statistics.py results/held_out_statistics   # statistics of the report
+```
+
+The experiment reads the main study's models and reference cache and changes
+nothing outside its own `results/` and `plots/` folders.
+
+## Documentation
+
+| File | Content |
+|---|---|
+| `reports/decision_history.pdf` | Development of the problem, data, fluxes, training, experiments and final scope, with the executed tables; source `docs/decision_history.md`, built by `tools/build_history.py` |
+| `docs/computational_method.md` | Current metrics and cost calculation |
+| `reports/held_out_viscosity_experiment.pdf` | Held-out-viscosity experiment: setup, results and statistics |
+| `CHANGELOG.md` | Versions of the project |
+| `verification/README.md` | What was checked and where the records are |
+
+Earlier material (the original code and its supplied results, the project
+before the direct study, the superseded accuracy-only study and the original
+GitHub repository) was removed from the working tree in version 3.2 and remains
+in the Git history. Historical outputs are not relabeled as results of the
+current study.
+
+The decision-history PDF can be rebuilt from its source and the executed tables:
 
 ```bash
 python -m pip install -r requirements_reports.txt
 python tools/build_history.py
 ```
+
+## Repository layout
+
+```text
+burgers/                       numerical source of the complete study
+main.py                        runs the complete study
+study_config.json              exact configuration of the complete study
+results/computation_study/     executed complete study (tables, models, figures)
+experiments/dimensionless_network/
+    dimensionless.py           dimensionless flux, training formulations
+    run_experiment.py          held-out-viscosity experiment
+    plots.py                   its figures
+    results/, plots/           its outputs
+tests/                         unit tests
+tools/                         run reconciliation, manifest, PDF builder, statistics
+docs/, reports/                documentation and PDF reports
+verification/                  check records and file manifest
+assets/fonts/                  fonts for the PDF reports
+```
+
+## Verification
+
+```bash
+python -m unittest discover -s tests -v
+python tools/verify_run.py
+python tools/build_manifest.py
+```
+
+`tools/verify_run.py` re-checks the complete study against its recorded source
+hash, re-applies the step rule to every schedule and reconciles timing and
+payback tables. `tools/build_manifest.py` records the size and SHA-256 of every
+repository file in `verification/distribution_manifest.json`.

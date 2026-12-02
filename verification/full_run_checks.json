@@ -11,7 +11,6 @@
   "timing_rows": 17280,
   "fitted_networks": 5,
   "independent_test_profiles": 64,
-  "historical_hashes_verified": 43,
   "payback_rows": 90,
   "finite_payback_rows": 0,
   "no_payback_rows": 15,

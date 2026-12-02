@@ -6,8 +6,9 @@ The project investigates whether a learned spatial flux improves a coarse
 numerical scheme and whether the benefit remains useful when diffusion is
 treated implicitly. Development proceeded from a notebook experiment to a
 modular implementation, an audit of executed results, a direct computational
-study, and a revision that requires noise-robust time steps. Historical observations and the final experimental protocol are identified
-separately throughout this record.
+study, a revision that requires noise-robust time steps, and a separate test of
+generalization to an unseen viscosity. Historical observations and the final
+experimental protocol are identified separately throughout this record.
 
 ## 1. Define the question before selecting the comparison
 
@@ -516,12 +517,12 @@ table/figure generation. Each stage is a named method. Partial outputs can be
 reused only with the same numerical code, configuration and recorded runtime
 environment. The actual profile cases, time measurements and failures are saved.
 
-The original implementation and supplied results remain unchanged in the
-historical archive. The previously prepared complete project is also preserved,
-as is a byte-exact download of the GitHub repository before the direct study
-replaced its layout.
-Source and result hashes support checking that history has not been rewritten.
-Historical numbers are not relabeled as final-study results.
+The original implementation and supplied results, the previously prepared
+complete project and a byte-exact download of the GitHub repository before the
+direct study replaced its layout were kept in the repository until version 3.2.
+They were then removed from the working tree so that the repository contains
+only the current study; they remain unchanged in its Git history. Historical
+numbers are not relabeled as final-study results.
 
 | Component | Final decision | Reason |
 |---|---|---|
@@ -624,8 +625,8 @@ Outside the six changed schedules, every test accuracy entry agrees with the
 previous run to about 1e-14; rollout times on this processor are about 24%
 lower. Of the 90 payback comparisons, none has a finite payback, 15 have no
 positive saving and 75 lack an accuracy-eligible comparison. The previous
-executed study is preserved in `archive/superseded_accuracy_only_study.zip` and
-its numbers are not reported as current results.
+executed study remains in the repository's Git history and its numbers are not
+reported as current results.
 
 ## 19. Verification and interpretation
 
@@ -651,16 +652,53 @@ and implementation. It does not establish superiority over advanced schemes,
 zero failure probability, unseen-viscosity generalization or a global stability
 theorem.
 
+## 20. Test generalization to an unseen viscosity with a dimensionless network
+
+Section 19 leaves generalization to an unseen viscosity open. On the fixed grid,
+the scaling below sends solutions to solutions, and the closure target y of a
+face stencil s then scales exactly:
+
+$$(u,\nu,t)\mapsto(au,\ a\nu,\ t/a),\qquad y(as,\ a\nu)=a^2\,y(s,\nu),\qquad a>0.$$
+
+A flux network respects this symmetry by construction if it sees only the
+stencil's shape and the local cell Reynolds number:
+
+$$F_\theta=U^2\,g_\theta\left(\frac{s}{U},\ \log\frac{Uh}{\nu}\right),\qquad U=\max_j|s_j|.$$
+
+The main-study network instead receives the raw stencil and the logarithm of the
+viscosity, and must learn the dependence from three viscosities.
+
+A separate experiment in `experiments/dimensionless_network/` trains this
+formulation, the main-study formulation and a relative-error variant on
+viscosities 0.005 and 0.12 only, with the main study's data, network, optimizer,
+budget and seeds. All of them, the unlearned scheme and the main-study networks
+are tested on the 64 final profiles at all three viscosities, with explicit
+Euler rollouts at the main study's smallest step. The complete study's code and
+results are unchanged by it.
+
+At the held-out viscosity 0.02 the dimensionless network's median rollout error
+is 0.41% (dimensional network trained on the same data: 2.72%; unlearned scheme:
+5.01%; main-study network, which saw 0.02: 0.13%). Its face-flux error is 0.094
+against 1.20 for the dimensional network, and it is better on every test profile
+and with every training seed. At the training viscosities it costs some
+accuracy: the median rollout error rises from 0.34% to 0.40% at viscosity 0.005
+and is unchanged at 0.18% at viscosity 0.12. The result rests on a single
+held-out viscosity and one draw of training profiles, so it supports a
+statement about viscosity 0.02 rather than a general one. The exact setup, the
+statistical assessment and a design for stronger evidence are in
+`reports/held_out_viscosity_experiment.pdf`.
+
 ## Source record and method references
 
-The data generator and initial training implementation are preserved in
-`legacy/original_project/burgers/reference.py` and
-`legacy/original_project/burgers/training.py`. The supplied pilot metadata,
-adaptation costs, small-step errors and controls are in
-`legacy/results_2026-11-27/`. Current numerical definitions are in
-`burgers/config.py`, `burgers/spatial.py`, `burgers/solvers.py`,
-`burgers/training.py`, `burgers/noise.py`, `burgers/study.py` and
-`burgers/summary.py`.
+The original data generator and initial training implementation
+(`legacy/original_project/burgers/reference.py` and
+`legacy/original_project/burgers/training.py`) and the supplied pilot metadata,
+adaptation costs, small-step errors and controls (`legacy/results_2026-11-27/`)
+are available in the repository's Git history before version 3.2. Current
+numerical definitions are in `burgers/config.py`, `burgers/spatial.py`,
+`burgers/solvers.py`, `burgers/training.py`, `burgers/noise.py`,
+`burgers/study.py` and `burgers/summary.py`, and for the held-out-viscosity
+experiment in `experiments/dimensionless_network/dimensionless.py`.
 
 The following primary sources support the numerical and statistical methods:
 

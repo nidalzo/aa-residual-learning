@@ -73,7 +73,9 @@ RESULTS = HERE / "results"
 
 def cases(data, config, split, nus):
     """Reference cases (cell averages and exact face fluxes) of one profile split."""
-    return [data.case(seed, nu, config.num_cells) for seed in config.profile_seeds[split] for nu in nus]
+    return [
+        data.case(seed, nu, config.num_cells) for seed in config.profile_seeds[split] for nu in nus
+    ]
 
 
 def flux_rows(arm, seed, operator, model, test_cases, config):
@@ -95,7 +97,9 @@ def flux_rows(arm, seed, operator, model, test_cases, config):
                 ]
             )
         err = predicted - targets
-        rows.append({"arm": arm, "seed": seed, "nu": nu, "flux_error": float(err.norm() / targets.norm())})
+        rows.append(
+            {"arm": arm, "seed": seed, "nu": nu, "flux_error": float(err.norm() / targets.norm())}
+        )
         if nu == HELD_OUT_NU:
             re = local_reynolds(stencils, viscosities, config.h).numpy()
             which = np.digitize(re, REYNOLDS_BINS[1:-1])
@@ -210,7 +214,10 @@ def write_markdown(table, training):
         "",
         "Selected epochs (best validation loss, out of 200):",
         "",
-        *[f"- {arm}: {', '.join(str(e) for e in g.best_epoch)}" for arm, g in training.groupby("arm", sort=False)],
+        *[
+            f"- {arm}: {', '.join(str(e) for e in g.best_epoch)}"
+            for arm, g in training.groupby("arm", sort=False)
+        ],
         "",
     ]
     (RESULTS / "summary.md").write_text("\n".join(lines))
@@ -232,8 +239,14 @@ def main():
         if case["nu"] == HELD_OUT_NU
     }
     example_profile = max(steepness, key=steepness.get)
-    example_case = next(c for c in test_cases if c["nu"] == HELD_OUT_NU and c["seed"] == example_profile)
-    example = {"profile": example_profile, "initial": example_case["u"][0], "reference": example_case["u"][-1]}
+    example_case = next(
+        c for c in test_cases if c["nu"] == HELD_OUT_NU and c["seed"] == example_profile
+    )
+    example = {
+        "profile": example_profile,
+        "initial": example_case["u"][0],
+        "reference": example_case["u"][-1],
+    }
 
     # Training and validation faces do not depend on the formulation.
     sampler = SpatialOperator(config)
@@ -266,7 +279,9 @@ def main():
             torch.save(
                 {
                     "model": model.state_dict(),
-                    "normalization": {k: getattr(operator, k) for k in ("x_mean", "x_scale", "y_mean", "y_scale")},
+                    "normalization": {
+                        k: getattr(operator, k) for k in ("x_mean", "x_scale", "y_mean", "y_scale")
+                    },
                     "formulation": formulation,
                     "training_seed": seed,
                     "training_viscosities": TRAIN_NUS,
@@ -275,7 +290,10 @@ def main():
             )
             training.append({"arm": arm, "seed": seed, **info})
             record(evaluate(arm, seed, operator, model, test_cases, config, example))
-            print(f"{arm} seed {seed}: epoch {info['best_epoch']}, {info['seconds']:.0f} s", flush=True)
+            print(
+                f"{arm} seed {seed}: epoch {info['best_epoch']}, {info['seconds']:.0f} s",
+                flush=True,
+            )
 
     # Coverage of the local cell Reynolds number: training faces vs held-out test faces.
     held_out = face_samples([c for c in test_cases if c["nu"] == HELD_OUT_NU], sampler)

@@ -14,7 +14,6 @@ from matplotlib.mathtext import math_to_image
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import (
@@ -189,7 +188,7 @@ def parse_markdown(text):
             i += 1
             continue
         if line == "## Project development and computational decisions":
-            story.append(paragraph("Development record - 28 November 2026", "Subtitle"))
+            story.append(paragraph("Development record - 2 December 2026", "Subtitle"))
             i += 1
             continue
         if line.startswith("## "):
@@ -224,7 +223,7 @@ def parse_markdown(text):
                 story.append(
                     paragraph(
                         "Historical results, final scope decisions, numerical definitions and verification are recorded in sequence. "
-                        "The accompanying project retains the original source and measured results.",
+                        "Earlier source code and measured results remain in the project's Git history.",
                         "Small",
                     )
                 )
