@@ -1,215 +1,132 @@
-# Conservative flux learning for Burgers' equation
+# Learned flux correction for the viscous Burgers equation
 
-The repository holds one complete computational study (`burgers/`, `main.py`,
-`results/computation_study/`) and one follow-up experiment on an unseen
-viscosity (`experiments/dimensionless_network/`). Both are documented in
-`reports/`.
+We solve the viscous Burgers equation
 
-## Computational study
+    u_t + (u^2 / 2)_x = nu * u_xx,   x in [0, 1) periodic,  t in [0, 0.32]
 
-This project compares explicit Euler, semi-implicit Euler and backward Euler
-with and without one shared learned spatial correction. The main comparison
-uses the same coarse mesh, Godunov flux and physical problem on both sides.
-The original unlearned fixed-speed Rusanov schemes are also evaluated and
-identified separately. There is no solver-specific network and no MUSCL method
-in the active study.
+on a coarse grid of 32 finite-volume cells with a Godunov flux, and correct the face
+fluxes with a small neural network trained on a resolved reference solution. The
+network works in dimensionless variables, so it respects the exact scaling symmetry
+of the equation. The study compares the learned and the unlearned scheme with three
+time integrators (explicit Euler, semi-implicit Euler, backward Euler) at three
+viscosities (0.005, 0.02, 0.12), selects a time step for every scheme with an accuracy
+test and a stability screen, and tests everything on unseen initial profiles.
 
-The study follows six stages: reference data, shared training, validation step
-selection with an accuracy and noise-robustness check, final accuracy and
-repeated timing, initial-perturbation and long-time checks, then tables and
-figures. Each stage corresponds to one clearly named method in
-`burgers/study.py`.
+## Files
 
-## Fixed setup
-
-| Item | Value |
+| File | Content |
 |---|---|
-| Domain | Periodic interval of length 1 |
-| Coarse mesh | 32 cell averages |
-| Reference | 512-node dealiased Fourier method with ETDRK4 |
-| Reference step | 0.0003125 |
-| Main / longer horizon | 0.32 / 0.96 |
-| Viscosities | 0.005, 0.02, 0.12 |
-| Profile shapes | 32 training, 16 validation, 64 final test |
-| Training seeds | 314, 315, 316, 317, 318 |
-| Network | 7-32-32-1, tanh; 1,345 parameters |
-| Training | Adam, learning rate 0.003, 200 epochs |
-| Step selection | Largest step meeting the 10% target on every validation profile and passing the noise check |
-| Noise check | Zero-mean Gaussian initial noise of 0.1% of the state norm; the noisy rollout may deviate from the clean one by at most 10 times the noise (perturbation gain at most 10) |
-| Final timing | One warm-up, five measured repetitions per profile, randomized method order |
-| Arithmetic | CPU, one thread, float64 |
+| `burgers_functions.py` | all function definitions: reference solver, finite-volume scheme, network, solvers, training, stability screen, step selection, statistics, plots |
+| `run_experiments.py` | the experiments: data, training, validation, test, held-out-viscosity test, checks, plots and the results workbook |
+| `plots/` | the figures |
+| `results.xlsx` | every result table, one sheet per table (see its `contents` sheet) |
 
-Five fitted models repeat the same training problem. They are not five
-independent reference datasets. The 64 profile shapes, rather than frames or
-timing repetitions, supply the independent test cases at each viscosity.
-
-## Noise-robust step selection
-
-A smooth initial profile can hide an unstable time step. Its grid-scale modes
-start at round-off level, so they can grow at every step and still remain
-invisible at the end of a short rollout. Such a step can meet the accuracy
-target on clean data while a small change to the initial state would grow far
-beyond it. A stable step instead gives a solution very close to the clean one
-when a little noise is added.
-
-Validation therefore repeats every complete candidate rollout from the same
-initial state plus seeded zero-mean Gaussian noise with norm 0.1% of the state
-norm. The perturbation gain is the largest noisy-minus-clean difference at the
-eight observation times divided by the initial noise norm. A step qualifies
-only if it meets the 10% target and its gain is at most 10 on every validation
-profile; 0.1% noise may therefore move the rollout by at most 1%. The resolved
-reference itself damps this noise (gain at most 0.77). The check removes
-explicit Euler at viscosity 0.02 with step 0.02, which met the target on clean
-data but gave validation noise gains of 29 to 55; it now uses step 0.01. The
-frozen schedules are identical for every gain limit from 0.83 to 28.9.
-
-## Execution
+## Running
 
 ```bash
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
-python main.py --output results/reproduction
+python run_experiments.py --quick   # small version, about one minute: plots_quick/, results_quick.xlsx
+python run_experiments.py           # full study, about 80 minutes on one CPU core: plots/, results.xlsx
 ```
 
-An interrupted run resumes with identical code and settings:
+Reference solutions, trained networks and the validation and test runs are cached in
+`cache/`. A stopped run resumes where it stopped, and a second run only redoes the
+statistics, plots and workbook. Delete `cache/` after changing a setting in `Settings`.
 
-```bash
-python main.py --output results/computation_study --resume
-```
+## Method
 
-A short verification configuration is available with `--quick`. Verification
-results are kept separate from the complete study. The exact full configuration
-is recorded in `study_config.json` and each run's metadata.
+**Data.** Initial profiles are random smooth periodic functions (four Fourier modes,
+peak 0.65 to 1). The reference solution uses 512 Fourier modes with ETDRK4 time
+stepping; it gives exact cell averages and exact face fluxes on the 32-cell grid
+(refinement changes them by less than 1e-10). Profiles 0-31 train the networks,
+100-115 validate (epoch choice and time-step selection) and 2000-2127 are used only
+for the final test.
 
-```bash
-python main.py --quick --output results/quick_check
-```
+**Network.** A 7-32-32-1 tanh network predicts the error of the Godunov + diffusion
+face flux from the six surrounding cells. Its inputs are the stencil divided by its
+largest value U and the cell Reynolds number U h / nu; its output is multiplied by U^2.
+Ten networks (training seeds 314-323) are trained for 600 epochs with Adam and a
+cosine learning-rate decay; the epoch with the lowest validation loss is kept.
 
-## Result files
+**Time-step selection.** Each scheme is run on the 16 validation profiles at 15
+candidate steps between 0.000625 and 0.04. A step is *accurate* if every run stays
+within 10% relative error over the outputs t = 0.04, ..., 0.32, and *stable* if it
+passes the stability screen. The frozen step is the largest step for which that step
+and every smaller step are accurate and stable, so a large step that is accurate only
+because time and space errors cancel is not accepted.
+
+**Stability screen.** (1) A 0.1% zero-mean random disturbance of the initial state may
+grow at most 10 times. (2) The largest eigenvalue of the one-step Jacobian, evaluated
+on the exact states, raised to the number of steps, may not exceed 10. The screen is
+repeated on the test profiles at the frozen steps.
+
+**Statistics.** The unit of replication is the test profile (128) and the training seed
+(10). Intervals are 95% bootstrap intervals that resample profiles and seeds; the
+learned and unlearned schemes are compared on the same profiles with the geometric-
+mean ratio of their errors, a Wilcoxon signed-rank test, and Holm's correction over
+all 15 comparisons.
+
+## Results
+
+Relative L2 test error at each scheme's frozen step: mean over the 128 test profiles
+(and the 10 training seeds for the learned scheme), with its 95% interval. The last
+column is the geometric-mean ratio learned / unlearned at the two frozen steps, with its
+Holm-adjusted p-value.
+
+| nu | Solver | Learned: step, error | Unlearned: step, error | Learned / unlearned (Holm p) |
+|---|---|---|---|---|
+| 0.005 | Explicit | 0.0133, 3.38% (3.20-3.57) | no qualifying step | - |
+| 0.005 | Semi-implicit | 0.0133, 3.32% (3.15-3.49) | no qualifying step | - |
+| 0.005 | Backward Euler | 0.02, 3.52% (3.37-3.68) | no qualifying step | - |
+| 0.02 | Explicit | 0.0133, 2.01% (1.90-2.14) | 0.0133, 5.22% (5.03-5.41) | 0.37 (p < 0.001) |
+| 0.02 | Semi-implicit | 0.02, 2.63% (2.49-2.78) | 0.04, 2.70% (2.58-2.84) | 0.96 (p = 0.25) |
+| 0.02 | Backward Euler | 0.04, 4.59% (4.34-4.86) | 0.02, 5.75% (5.57-5.93) | 0.78 (p < 0.001) |
+| 0.12 | Explicit | 0.0033, 1.13% (1.04-1.23) | 0.0033, 2.10% (2.04-2.16) | 0.50 (p < 0.001) |
+| 0.12 | Semi-implicit | 0.01, 3.12% (2.86-3.40) | 0.01, 2.44% (2.14-2.77) | 1.41 (p < 0.001) |
+| 0.12 | Backward Euler | 0.01, 3.24% (2.96-3.56) | 0.01, 2.82% (2.52-3.16) | 1.21 (p < 0.001) |
+
+- At nu = 0.005 the unlearned scheme cannot reach the 10% target at any step with any
+  solver: its worst validation error is 13% even at the smallest step, where the time
+  error is negligible. All three learned schemes reach it, with mean test errors near 3.4%.
+- At the same step the learned scheme has 2.5 to 3.2 times smaller errors at
+  nu = 0.005, 2.7 times with explicit Euler at nu = 0.02, and 1.4 to 1.5 times with
+  the implicit solvers at nu = 0.02. With backward Euler at nu = 0.02 it takes twice
+  the step (0.04 instead of 0.02) and still has a 22% smaller error. With the
+  semi-implicit solver at nu = 0.02 its frozen step is half the unlearned one, and
+  the errors at the two frozen steps do not differ significantly.
+- At nu = 0.12 the frozen steps are limited by the time-stepping error, which the
+  flux correction does not touch, and there the learned semi-implicit and backward-Euler
+  schemes are 21-41% worse. At small steps the learned scheme is better at nu = 0.12
+  too: at step 0.000625 its mean error is 0.2% against 1.1-1.3% (`plots/05`).
+- Every frozen step is stable: no run failed, the 0.1% disturbance grew at most 1.35
+  times on the test profiles, and the one-step amplification never exceeded 1.0011.
+  99.2-100% of the test runs meet the 10% target.
+- Held-out viscosity (nu = 0.02 left out of training): the dimensionless network is
+  within 0.3-5.6% of the network that saw nu = 0.02 (explicit: 2.05% against 2.01%).
+  The raw-input network trained the same way has a median flux error of 124% at
+  nu = 0.02 and 1.15 to 2.4 times larger rollout errors than the dimensionless one; for
+  backward Euler the interval of that ratio (0.74-1.01) includes 1.
+
+## Limits
+
+- One equation, one grid (32 cells) and one final time (t = 0.32); the profiles share
+  one family of random initial conditions.
+- The network corrects the spatial error only, so it cannot help where the time step
+  limits the accuracy (nu = 0.12 with the implicit solvers).
+- Run time is not measured: a frozen step is a step-count saving, not a wall-clock one.
+- The held-out test interpolates between the training viscosities; extrapolation
+  beyond them is not tested.
+
+## Plots
 
 | File | Content |
 |---|---|
-| `data_costs.csv` | Reference-data generation times, separated by split |
-| `reference_audit.csv` | Reference changes under space/time refinement |
-| `training_history.csv` | Training and validation flux losses by epoch and seed |
-| `training_costs.csv` | One fit time and selected epoch per network |
-| `validation.csv` | Every candidate step and validation profile, with noisy-rollout status and gain |
-| `schedules.csv` | Frozen largest accurate and noise-robust step per method and viscosity, with the accuracy-only step for comparison |
-| `test.csv` | Accuracy, failures and work counts at frozen steps |
-| `timing_repeats.csv` | All individual measured repetitions and their order |
-| `case_results.csv` | Per-profile accuracy and average timing |
-| `summary.csv` | Means, medians, standard deviations, pass counts and timing intervals |
-| `paired_differences.csv` | Paired error reductions and time savings on matching profiles |
-| `break_even.csv` | Data-plus-training cost and payback against each unlearned baseline |
-| `perturbations.csv` | Measured difference growth from small initial changes |
-| `long_horizon.csv`, `long_horizon_series.csv` | Extended-rollout errors and energy |
-| `models/`, `trajectories/`, `figures/` | Trained models, actual selected trajectories and plots |
-| `run_metadata.json`, `progress.json`, `STATUS.txt`, `full_run.log` | Configuration, source hash and environment; completed stages; run status; console log of the complete run |
-
-The reference data are cached in `reference_cache/`, which Git does not track;
-any run regenerates missing cases from the recorded seeds (about 0.12 s per case).
-
-`complete` means that a rollout reached the horizon and passed basic numerical
-checks. Accuracy is assessed separately. A missing validation schedule is not
-called a divergence. Failed cases remain in the tables, and failed timing
-repetitions are not silently discarded.
-
-## Payback definition
-
-Initial cost is training and validation reference-data generation plus one
-network fit. Mean time saved per rollout is the unlearned mean time minus the
-learned mean time. The payback count is the initial cost divided by this saving,
-rounded upward. It is reported only when both compared methods meet the stated
-accuracy requirement and the saving is positive.
-
-Both the corresponding unlearned Godunov scheme and the original unlearned
-Rusanov scheme are identified in the table. The former isolates the learning
-effect. The latter measures the combined change from the original scheme.
-Both use the same payback formula. Each row describes repeatedly using one
-fitted network; preparation costs are not added across alternative rows.
-
-## Held-out-viscosity experiment
-
-`experiments/dimensionless_network/` asks whether the learned flux works at a
-viscosity it never saw when it is written in dimensionless variables. On the
-fixed grid the scaling (u, ν, t) → (a u, a ν, t/a) maps solutions to solutions,
-and the dimensionless network respects it exactly: it sees the stencil divided
-by its largest magnitude U and the local cell Reynolds number U h/ν, and its
-output is multiplied by U². Networks are trained on ν = 0.005 and 0.12 only,
-with the main study's data, network, optimizer, budget and seeds, and tested on
-the 64 final profiles at all three viscosities.
-
-| At ν = 0.02 (held out) | Median rollout error | Face-flux error |
-|---|---|---|
-| Unlearned Godunov scheme | 5.01% | 1 |
-| Main-study formulation, trained without 0.02 | 2.72% | 1.20 |
-| Dimensionless network, trained without 0.02 | 0.41% | 0.094 |
-| Main-study network, trained with 0.02 | 0.13% | 0.027 |
-
-The result rests on one held-out viscosity and one draw of training profiles.
-`reports/held_out_viscosity_experiment.pdf` gives the exact setup, all results,
-the statistical assessment and a design for stronger evidence.
-
-```bash
-python experiments/dimensionless_network/run_experiment.py   # about 5 minutes
-python experiments/dimensionless_network/plots.py
-python tools/held_out_statistics.py results/held_out_statistics   # statistics of the report
-```
-
-The experiment reads the main study's models and reference cache and changes
-nothing outside its own `results/` and `plots/` folders.
-
-## Documentation
-
-| File | Content |
-|---|---|
-| `reports/decision_history.pdf` | Development of the problem, data, fluxes, training, experiments and final scope, with the executed tables; source `docs/decision_history.md`, built by `tools/build_history.py` |
-| `docs/computational_method.md` | Current metrics and cost calculation |
-| `reports/held_out_viscosity_experiment.pdf` | Held-out-viscosity experiment: setup, results and statistics |
-| `CHANGELOG.md` | Versions of the project |
-| `verification/README.md` | What was checked and where the records are |
-
-Earlier material (the original code and its supplied results, the project
-before the direct study, the superseded accuracy-only study and the original
-GitHub repository) was removed from the working tree in version 3.2 and remains
-in the Git history. Historical outputs are not relabeled as results of the
-current study.
-
-The decision-history PDF can be rebuilt from its source and the executed tables:
-
-```bash
-python -m pip install -r requirements_reports.txt
-python tools/build_history.py
-```
-
-## Repository layout
-
-```text
-burgers/                       numerical source of the complete study
-main.py                        runs the complete study
-study_config.json              exact configuration of the complete study
-results/computation_study/     executed complete study (tables, models, figures)
-experiments/dimensionless_network/
-    dimensionless.py           dimensionless flux, training formulations
-    run_experiment.py          held-out-viscosity experiment
-    plots.py                   its figures
-    results/, plots/           its outputs
-tests/                         unit tests
-tools/                         run reconciliation, manifest, PDF builder, statistics
-docs/, reports/                documentation and PDF reports
-verification/                  check records and file manifest
-assets/fonts/                  fonts for the PDF reports
-```
-
-## Verification
-
-```bash
-python -m unittest discover -s tests -v
-python tools/verify_run.py
-python tools/build_manifest.py
-```
-
-`tools/verify_run.py` re-checks the complete study against its recorded source
-hash, re-applies the step rule to every schedule and reconciles timing and
-payback tables. `tools/build_manifest.py` records the size and SHA-256 of every
-repository file in `verification/distribution_manifest.json`.
+| `01_training_curves.png` | training and validation loss of all 30 networks |
+| `02_stability_noise_gain.png` | stability screen 1: growth of the 0.1% disturbance against the step |
+| `03_stability_amplification.png` | stability screen 2: one-step amplification against the step |
+| `04_validation_error_vs_step.png` | step selection: worst validation error against the step |
+| `05_test_error_vs_step.png` | test error against the step, mean with 95% interval |
+| `06_test_errors_at_frozen_steps.png` | test errors at the frozen steps, with the paired comparisons |
+| `07_snapshots_all_solvers.png` | final-time snapshots for every solver and viscosity |
+| `08_run_initial_to_final_time.png` | one run from the initial profile to t = 0.32 |
+| `09_held_out_viscosity.png` | held-out-viscosity test |

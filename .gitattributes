@@ -1,4 +1,1 @@
-# Store and check out every file byte for byte. The verification tools compare
-# SHA-256 hashes of source, legacy files and results, so end-of-line conversion
-# (for example core.autocrlf on Windows) must not alter any file.
 * -text

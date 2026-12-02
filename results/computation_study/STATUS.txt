@@ -1,1 +1,0 @@
-Complete computational study. Results correspond to the recorded configuration and source hash.
